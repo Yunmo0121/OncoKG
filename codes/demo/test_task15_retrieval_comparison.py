@@ -1,6 +1,6 @@
 import unittest
 
-from task13_evaluation import FROZEN_STATUS, evaluate_rankings
+from task13_evaluation import FROZEN_STATUS, REFERENCE_FORMAT, evaluate_rankings
 from task15_retrieval_comparison import (
     BASELINE, DENSE, FUSED, assemble_rankings, compare_pilot, graph_ranking, reciprocal_rank_fusion,
 )
@@ -8,10 +8,10 @@ from task15_retrieval_comparison import (
 
 class RetrievalComparisonTests(unittest.TestCase):
     def test_rejects_a_rank_export_from_a_different_evidence_snapshot(self):
-        reference = {"reference_status": FROZEN_STATUS, "oncokg_dataset_sha256": {"dataset": "expected"}}
-        predictions = {"reference_sha256": "reference", "oncokg_dataset_sha256": {"dataset": "other"}}
+        reference = {"reference_status": FROZEN_STATUS, "reference_format": REFERENCE_FORMAT, "oncokg_dataset_sha256": {"dataset": "b" * 64}}
+        predictions = {"reference_sha256": "a" * 64, "oncokg_dataset_sha256": {"dataset": "c" * 64}}
         with self.assertRaisesRegex(ValueError, "different evidence snapshot"):
-            evaluate_rankings(reference, predictions, "reference", 3)
+            evaluate_rankings(reference, predictions, "a" * 64, 3)
 
     def test_fusion_uses_both_ranks_and_breaks_ties_by_claim_id(self):
         self.assertEqual(reciprocal_rank_fusion(["b", "a", "c"], ["a", "b", "c"]),

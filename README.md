@@ -115,6 +115,11 @@ python codes/demo/task07_retrieval_pilot.py --k 3
 
 See the [Task 07 protocol](docs/task07_protocol_v0_1.md) for inputs, denominators, ablations and the independent evaluation design.
 
+Task 07 and Task 15 use developer-authored development labels informed by
+the corpus and context rules. Treat their scores as pilot observations.
+The [review remediation record](docs/research_review_remediation.md) tracks
+the independent evaluation requirements and the clean-checkout smoke commands.
+
 ### Retrieval experiments
 
 - [Task 15 retrieval comparison](docs/task15_retrieval_comparison.md) runs BM25,

@@ -10,6 +10,7 @@ contraindications, and clinical eligibility are outside the exercise.
 | File | Contents |
 | --- | --- |
 | cases.csv | Twelve synthetic scenarios. `unknown` means information is absent. `false` records a negative observation. `[]` records an empty drug list. A test-confirmation field describes evidence of confirmation by the specified test, separately from whether the scenario lists the variant. |
+| cases.json | The same case-only fields for ranking and fingerprint verification. |
 | sources.csv | The five existing evidence claims with the primary source, its location, and claim type. Evaluate the specified source section or endpoint. |
 | annotation.csv | One row per case and claim, with empty fields for the label, reason, and exact source location used. |
 | manifest.json | Dataset identity, input fingerprints, and file checksums for reproducibility. |

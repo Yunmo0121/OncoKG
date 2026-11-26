@@ -138,7 +138,7 @@ def demo_input(case_id: str, population: str | None) -> tuple[list[str], dict[st
     return primary, rows, trusted
 
 
-def run_demo(*, include_inputs: bool = False) -> dict:
+def run_demo(*, include_inputs: bool = False, include_ablations: bool = False) -> dict:
     fixtures = [
         ("SYN-25-CONFLICT", "A", "X", True),
         ("SYN-25-OTHER-POPULATION", "B", "X", False),
@@ -170,6 +170,20 @@ def run_demo(*, include_inputs: bool = False) -> dict:
         result = {"case_id": case_id, "methods": comparisons}
         if include_inputs:
             result["inputs"] = {"case": case, "initial_ranking": primary, "candidates": list(rows.values())}
+        if include_ablations:
+            result["selection_ablation"] = {
+                method: {
+                    "selected": arm["selected"],
+                    "report": build_applicability_report(trusted, arm["selected"], checks, budget=K),
+                }
+                for method, arm in comparisons.items()
+            }
+            selection = comparisons["task25"]["selected"]
+            result["renderer_ablation"] = {
+                "selected": selection,
+                "rank_only": build_ranked_report(trusted, selection, K, include_review_details=True),
+                "applicability": result["selection_ablation"]["task25"]["report"],
+            }
         cases.append(result)
     return {"synthetic": True, "official_evaluation": False, "k": K, "cases": cases}
 
@@ -177,9 +191,10 @@ def run_demo(*, include_inputs: bool = False) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--ablations", action="store_true", help="Include isolated selector and renderer comparisons.")
     args = parser.parse_args()
     try:
-        write_json(args.output, run_demo())
+        write_json(args.output, run_demo(include_ablations=args.ablations))
     except OSError as error:
         parser.exit(1, f"STOP: {error}\n")
 

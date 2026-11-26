@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 from collections import Counter
 from pathlib import Path
@@ -19,25 +20,29 @@ PACKET_FILES = ("annotation.csv", "cases.csv", "sources.csv", "README.md")
 
 
 def read_annotations(path: Path, expected_keys: set[tuple[str, str]] | None = None) -> dict:
+    return parse_annotations(path.read_bytes(), path.name, expected_keys)
+
+
+def parse_annotations(raw: bytes, name: str, expected_keys: set[tuple[str, str]] | None = None) -> dict:
     annotations = {}
-    with path.open(encoding="utf-8-sig", newline="") as file:
+    with io.StringIO(raw.decode("utf-8-sig"), newline="") as file:
         reader = csv.DictReader(file, strict=True)
         if (reader.fieldnames is None or len(reader.fieldnames) != len(ANNOTATION_FIELDS)
                 or set(reader.fieldnames) != set(ANNOTATION_FIELDS)):
-            raise ValueError(f"{path.name} must use the original annotation columns.")
+            raise ValueError(f"{name} must use the original annotation columns.")
         for row in reader:
             if None in row or None in row.values():
-                raise ValueError(f"Malformed CSV row in {path.name} near line {reader.line_num}.")
+                raise ValueError(f"Malformed CSV row in {name} near line {reader.line_num}.")
             key = (row["case_id"], row["claim_id"])
             if not all(key) or (expected_keys is not None and key not in expected_keys):
-                raise ValueError(f"Unknown case/claim pair in {path.name}: {key}")
+                raise ValueError(f"Unknown case/claim pair in {name}: {key}")
             if key in annotations:
-                raise ValueError(f"Duplicate case/claim pair in {path.name}: {key}")
+                raise ValueError(f"Duplicate case/claim pair in {name}: {key}")
             label = row["label"].strip()
             if label and label not in LABELS:
-                raise ValueError(f"Invalid label in {path.name} for {key}.")
+                raise ValueError(f"Invalid label in {name} for {key}.")
             if label and not all(row[field].strip() for field in ("reason", "source_location")):
-                raise ValueError(f"A completed label requires a reason and source location in {path.name} for {key}.")
+                raise ValueError(f"A completed label requires a reason and source location in {name} for {key}.")
             annotations[key] = {field: row[field] for field in REVIEW_FIELDS}
     return annotations
 

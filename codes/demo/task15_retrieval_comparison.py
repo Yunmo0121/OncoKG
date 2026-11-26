@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import re
 from collections import defaultdict
 from getpass import getpass
@@ -15,7 +13,7 @@ from task07_retrieval_pilot import (
     PILOT, REFERENCE, STATUS_ORDER, claim_text_fields, rank_claims, read_cases, summarize_rankings,
 )
 from task08_multihop import HOP_BUDGETS, compare_cases
-from task13_evaluation import score_claim_ranking, write_json
+from task13_evaluation import read_case_input, score_claim_ranking, write_json
 from task14_dense_retrieval import MiniLMEncoder, build_rankings
 
 BASELINE = "lexical_bm25"
@@ -134,11 +132,7 @@ def main() -> None:
         else:
             if not re.fullmatch(r"[0-9a-fA-F]{64}", args.reference_sha256):
                 raise ValueError("Reference SHA-256 must be a 64-digit hex digest.")
-            raw_cases = args.cases.read_bytes()
-            payload = json.loads(raw_cases)
-            if "annotations" in payload:
-                raise ValueError("Pass a case-only dataset without reference labels.")
-            cases = payload["cases"]
+            cases, case_metadata = read_case_input(args.cases.read_bytes())
             if args.output_dir.exists():
                 raise FileExistsError(f"Output directory already exists: {args.output_dir}")
 
@@ -159,7 +153,7 @@ def main() -> None:
                 write_json(args.output_dir / f"{method}.json", {
                     **metadata, "system_id": method, "cases": rows,
                     "reference_sha256": args.reference_sha256.lower(),
-                    "case_input_sha256": hashlib.sha256(raw_cases).hexdigest(),
+                    **case_metadata,
                 })
     except (DriverError, Neo4jError) as error:
         parser.exit(1, f"STOP: Neo4j operation failed ({type(error).__name__}).\n")

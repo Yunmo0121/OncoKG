@@ -56,8 +56,8 @@ effect on language-model generation.
 
 ## Task 13 prediction export
 
-After the reference is frozen, give the ranker a case-only JSON file with
-a `cases` array and the SHA-256 digest of the reference. Keep the reference's
+After the reference is frozen, give the ranker the review packet's
+`cases.json` and the SHA-256 digest of the reference. Keep the reference's
 labels with the evaluator. Dense rank export:
 
 ```bash

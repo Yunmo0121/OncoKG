@@ -7,6 +7,21 @@ from task25_trial_applicability import (
 
 
 class TrialApplicabilityTests(unittest.TestCase):
+    def test_ablations_hold_non_target_component_fixed(self):
+        cases = run_demo(include_ablations=True)["cases"]
+        for case in cases:
+            with self.subTest(case=case["case_id"]):
+                for name, arm in case["selection_ablation"].items():
+                    self.assertEqual(arm["selected"], case["methods"][name]["selected"])
+                    self.assertIn("applicability_checks", arm["report"])
+                renderers = case["renderer_ablation"]
+                for name in ("rank_only", "applicability"):
+                    self.assertEqual([row["claim_id"] for row in renderers[name]["evidence"]], renderers["selected"])
+                    self.assertEqual(renderers["rank_only"]["research_review_flags"],
+                                     renderers[name]["research_review_flags"])
+                self.assertNotIn("applicability_checks", renderers["rank_only"])
+                self.assertEqual(renderers["applicability"], case["selection_ablation"]["task25"]["report"])
+
     def test_fixed_budget_comparison(self):
         results = run_demo()
         expected = {

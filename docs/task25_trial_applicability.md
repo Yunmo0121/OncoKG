@@ -1,5 +1,16 @@
 # Task 25 · Link trial evidence to its analysis population
 
+## Isolated comparisons
+
+Run `python codes/demo/task25_trial_applicability.py --ablations --output /tmp/task25-ablations.json`
+with a fresh output path. In `selection_ablation`, all three selectors use the
+same applicability renderer, case checks, and evidence budget. In
+`renderer_ablation`, both renderers receive the Task 25 selection in the same
+order. Compare the applicability explanations and citations at those fixed IDs.
+The original comparison remains in `methods` for Task 26 replay and changes
+both factors. Its five-of-five result describes a fixture constructed with
+hand-set expectations.
+
 Task 24 preserved sourced eligibility notes with hand-authored links to
 displayed outcomes. Task 25 derives those links from structured metadata in
 five synthetic cases using the same candidate order and three-row budget.

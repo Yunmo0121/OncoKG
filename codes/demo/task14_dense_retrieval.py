@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -15,7 +14,7 @@ from task07_retrieval_pilot import (
     rank_claims, read_cases, score_ranking, summarize_rankings, tokens,
 )
 from task11_review_pack import CASE_FIELDS
-from task13_evaluation import write_json
+from task13_evaluation import read_case_input, write_json
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
@@ -144,12 +143,11 @@ def main() -> None:
         else:
             if not re.fullmatch(r"[0-9a-fA-F]{64}", args.reference_sha256):
                 raise ValueError("Reference SHA-256 must be a 64-digit hex digest.")
-            raw_cases = args.cases.read_bytes()
-            cases = json.loads(raw_cases)["cases"]
+            cases, case_metadata = read_case_input(args.cases.read_bytes())
             rankings = build_rankings(cases, documents, args.method, encoder)
             result = {
                 "system_id": args.method, "reference_sha256": args.reference_sha256.lower(),
-                "cases": rankings, "case_input_sha256": hashlib.sha256(raw_cases).hexdigest(),
+                "cases": rankings, **case_metadata,
                 "model": encoder.metadata if encoder else None,
             }
         result["oncokg_dataset_sha256"] = hashes

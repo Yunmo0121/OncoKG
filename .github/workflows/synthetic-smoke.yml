@@ -1,0 +1,26 @@
+name: Synthetic prototype smoke tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.14'
+      - name: Rebuild and verify synthetic demo
+        run: |
+          python codes/demo/task26_applicability_demo.py build --bundle "$RUNNER_TEMP/demo.zip"
+          python codes/demo/task26_applicability_demo.py verify --bundle "$RUNNER_TEMP/demo.zip"
+      - name: Run synthetic reporting checks
+        run: |
+          python -m unittest discover -s codes/demo -p 'test_task13_evaluation.py' -q
+          python -m unittest discover -s codes/demo -p 'test_task2[5-8]*.py' -q
+          python -m unittest discover -s codes/demo -p 'test_task3*.py' -q

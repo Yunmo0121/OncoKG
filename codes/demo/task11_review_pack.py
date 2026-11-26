@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -24,6 +25,25 @@ TRIAL_LOCATORS = {
     "AURA3-2017-T790M-OVERALL-PFS": "Methods and Results; investigator-assessed PFS",
     "PAO-2005-T790M-GEFITINIB-ERLOTINIB-RESISTANCE": "Results and Table 1; case observations",
 }
+
+
+def case_input_metadata(cases: list[dict]) -> dict:
+    """Bind IDs to full case contents, independent of JSON formatting and case order."""
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("Expected a nonempty cases array.")
+    digests = {}
+    for case in cases:
+        if not isinstance(case, dict) or set(case) != set(CASE_FIELDS):
+            raise ValueError("Use all declared case fields and no reference labels.")
+        validate_case(case)
+        case_id = case["case_id"]
+        if not case_id.strip() or case_id in digests:
+            raise ValueError("Expected nonempty, unique case IDs.")
+        canonical = json.dumps(case, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        digests[case_id] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return {"case_input_sha256": hashlib.sha256(
+        json.dumps(digests, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest(), "case_sha256_by_id": digests}
 
 
 def read_review_cases(path: Path = REVIEW_CASES) -> tuple[str, list[dict]]:
@@ -86,6 +106,9 @@ def export_review_packet(destination: Path) -> dict:
     destination.mkdir(parents=True, exist_ok=False)
     write_csv(destination / "cases.csv", CASE_FIELDS,
               ({field: csv_value(case[field]) for field in CASE_FIELDS} for case in cases))
+    (destination / "cases.json").write_text(
+        json.dumps({"cases": cases}, indent=2, sort_keys=True) + "\n", encoding="utf-8",
+    )
     write_csv(destination / "sources.csv", tuple(sources[0]), sources)
     write_csv(destination / "annotation.csv", ANNOTATION_FIELDS,
               ({"case_id": case["case_id"], "claim_id": source["claim_id"]}
