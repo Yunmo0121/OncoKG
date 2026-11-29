@@ -58,7 +58,11 @@ def case_fingerprint(case: dict) -> str:
 
 
 def tokens(value: object) -> list[str]:
-    return re.findall(r"[a-z0-9]+", json.dumps(value, ensure_ascii=False).lower())
+    return text_tokens(json.dumps(value, ensure_ascii=False))
+
+
+def text_tokens(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
 
 
 def claim_text_fields(base: dict, t790m: dict) -> dict[str, list]:

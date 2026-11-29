@@ -119,3 +119,6 @@ rule to queries and verify zero truncation on re-encoding. Record the
 original and retained lengths per ID. Treat the shared-prefix run as a
 separate sensitivity analysis. Leave chunked dense retrieval for a separate
 design, since it introduces a document aggregation choice.
+
+The shared-prefix implementation and development-only replay are recorded in
+[EXP-T39-01](task39_shared_text_budget.md).

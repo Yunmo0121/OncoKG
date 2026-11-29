@@ -11,7 +11,7 @@ from benchmark_task07 import sha256_file
 from condition_retrieval import ALLOWED_CLAIMS, load_sources, validate_case
 from task07_retrieval_pilot import (
     PILOT, REFERENCE, bm25_scores, case_query_fields, claim_text_fields,
-    rank_claims, read_cases, score_ranking, summarize_rankings, tokens,
+    rank_claims, read_cases, score_ranking, summarize_rankings, text_tokens,
 )
 from task11_review_pack import CASE_FIELDS
 from task13_evaluation import read_case_input, write_json
@@ -86,12 +86,21 @@ def build_rankings(cases: list[dict], documents: dict[str, list], method: str,
         raise ValueError("Unexpected evidence claim inventory.")
     queries = [case_query_fields(case) for case in cases]
 
+    return rank_texts(
+        {claim_id: json.dumps(fields, ensure_ascii=False) for claim_id, fields in documents.items()},
+        {case["case_id"]: json.dumps(query, ensure_ascii=False)
+         for case, query in zip(cases, queries, strict=True)},
+        method, encoder,
+    )
+
+
+def rank_texts(documents: dict[str, str], queries: dict[str, str], method: str,
+               encoder: MiniLMEncoder | None = None) -> list[dict]:
     if method == "lexical_bm25":
-        tokenized = {claim_id: tokens(fields) for claim_id, fields in documents.items()}
-        rankings = [rank_claims(bm25_scores(tokens(query), tokenized)) for query in queries]
+        tokenized = {claim_id: text_tokens(text) for claim_id, text in documents.items()}
+        rankings = [rank_claims(bm25_scores(text_tokens(text), tokenized)) for text in queries.values()]
     elif method == "dense_minilm" and encoder is not None:
-        texts = [json.dumps(fields, ensure_ascii=False) for fields in [*documents.values(), *queries]]
-        vectors = encoder.encode(texts)
+        vectors = encoder.encode([*documents.values(), *queries.values()])
         corpus_vectors = dict(zip(documents, vectors[:len(documents)], strict=True))
         rankings = [rank_claims({
             claim_id: math.fsum(x * y for x, y in zip(query, vector, strict=True))
@@ -99,7 +108,7 @@ def build_rankings(cases: list[dict], documents: dict[str, list], method: str,
         }) for query in vectors[len(documents):]]
     else:
         raise ValueError("Dense ranking requires the pinned MiniLM encoder.")
-    return [dict(case_id=case["case_id"], claim_ids=ids) for case, ids in zip(cases, rankings, strict=True)]
+    return [dict(case_id=case_id, claim_ids=ids) for case_id, ids in zip(queries, rankings, strict=True)]
 
 
 def run_pilot(encoder: MiniLMEncoder, documents: dict[str, list], k: int) -> dict:
