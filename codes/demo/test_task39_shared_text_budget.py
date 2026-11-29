@@ -9,7 +9,7 @@ class SharedTextBudgetTests(unittest.TestCase):
     def setUp(self):
         from tokenizers import Tokenizer, models, pre_tokenizers, processors
 
-        vocabulary = ["[UNK]", "[CLS]", "[SEP]", "café", "gene", "context"]
+        vocabulary = ["[UNK]", "[CLS]", "[SEP]", "café", "gene", "context", "T790", "##M"]
         self.tokenizer = Tokenizer(models.WordPiece(
             {word: index for index, word in enumerate(vocabulary)}, unk_token="[UNK]",
         ))
@@ -33,3 +33,16 @@ class SharedTextBudgetTests(unittest.TestCase):
     def test_special_tokens_cannot_use_entire_budget(self):
         with self.assertRaisesRegex(ValueError, "room for a source token"):
             fit_prefix("gene context", self.tokenizer, 2)
+
+    def test_whole_word_control_does_not_leave_partial_variant(self):
+        text = "gene T790M context"
+        token_prefix, _ = fit_prefix(text, self.tokenizer, 4)
+        word_prefix, audit = fit_prefix(text, self.tokenizer, 4, whole_word=True)
+        self.assertEqual(token_prefix, "gene T790")
+        self.assertEqual(word_prefix, "gene")
+        self.assertEqual(audit["retained_tokens"], 3)
+
+    def test_whole_word_control_keeps_variant_when_it_fits(self):
+        prefix, audit = fit_prefix("gene T790M context", self.tokenizer, 5, whole_word=True)
+        self.assertEqual(prefix, "gene T790M")
+        self.assertEqual(audit["retained_tokens"], 5)
