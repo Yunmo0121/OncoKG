@@ -1,130 +1,46 @@
 # OncoKG
 
-**An evidence-traceable oncology knowledge graph research prototype**  
-*Neo4j · Python · Condition-aware Retrieval · Evidence Safety Triage · LLM Reporting*
+[English](#english) · [中文](#中文)
 
-> **Research prototype — not for clinical use.** OncoKG is an experimental system for exploring how structured biomedical evidence can support context-aware retrieval and constrained language-model reporting. It does **not** provide medical advice, prescribe treatment, establish drug safety, or replace expert review.
+## English
 
-## Overview
+OncoKG is a Python and Neo4j research prototype for retrieving oncology evidence with links back to its sources. The current scope is non-small cell lung cancer (NSCLC) and two EGFR variants, L858R and T790M.
 
-OncoKG investigates a knowledge graph-enhanced approach to retrieving and organizing evidence relevant to oncology treatment research. The current proof of concept focuses on **non-small cell lung cancer (NSCLC)** and **EGFR** alterations, including **L858R** and **T790M**.
+The pipeline matches evidence against synthetic case contexts, flags what needs review, and produces structured JSON or Markdown reports. The offline report is deterministic. The optional live language model integration is still being tested.
 
-Rather than asking a language model to infer treatment decisions from memory, the prototype separates evidence retrieval, patient-context matching, safety-evidence triage, and report generation. Its aim is to make research outputs more **traceable, testable, and explicit about uncertainty**.
+This project is for research use only. A context match describes an evidence retrieval rule. Treatment suitability, clinical safety and benchmark performance remain unvalidated.
 
-## System architecture
+## 中文
 
-```mermaid
-flowchart TD
-    A[Curated biomedical evidence] --> B[Validation and entity mapping]
-    B --> C[(Neo4j knowledge graph)]
-    D[Synthetic case context] --> E[Condition-aware retrieval]
-    C --> E
-    E --> F[Evidence safety triage]
-    F --> G[Deterministic structured report]
-    G --> H[Optional LLM research notes]
-    H --> I[Output validation and human review]
-```
+OncoKG 是一个基于 Python 和 Neo4j 的肿瘤证据检索原型，检索结果可以追溯到原始来源。目前聚焦非小细胞肺癌（NSCLC）与 EGFR 的 L858R、T790M 两种变异。
 
-The LLM generation stage is **optional and still under integration**. An offline, deterministic reporting path is available; live GLM API calls have **not yet been demonstrated as reliably successful**.
+流程用合成病例匹配相关证据、标记需要复核的条目，并生成结构化 JSON 或 Markdown 报告。离线报告可重复生成，在线语言模型仍在联调。
 
-## Current development status
+项目仅用于研究。上下文匹配反映的是检索规则的结果。用药适用性、临床安全性和基准表现均有待验证。
 
-| Component | Status |
-| --- | --- |
-| Neo4j schema and graph construction | Prototype implemented |
-| Evidence validation and provenance queries | Prototype implemented |
-| EGFR L858R / T790M evidence representation | Prototype implemented |
-| Context-aware evidence matching | Local tests and database read-only demo completed |
-| Safety-evidence triage | Initial rule-based prototype; **not** clinical safety validation |
-| Deterministic JSON / Markdown reporting | Demo completed |
-| External LLM adapter | Local tests complete; live API integration in progress |
-| Independent benchmark / baseline / ablation study | Planned / in development |
+## Run locally / 本地运行
 
-**Illustrative local graph snapshot (Schema v0.2):** 23 nodes, 32 relationships, and 5 evidence claims. These counts describe a small prototype, **not** a comprehensive clinical knowledge base or performance benchmark.
+Run from the repository root with Python 3. 在仓库根目录使用 Python 3 运行。
 
-## Repository layout
-
-```text
-OncoKG/
-├── codes/demo/
-│   ├── validate_seed.py
-│   ├── import_neo4j.py
-│   ├── import_real_evidence.py
-│   ├── import_t790m_incremental.py
-│   ├── condition_retrieval.py
-│   ├── safety_triage.py
-│   ├── mock_report.py
-│   ├── llm_report.py
-│   └── test_*.py
-├── data/
-│   └── samples/               # Synthetic examples only
-├── docs/                       # Design and protocol notes as released
-├── .gitignore
-└── README.md
-```
-
-Some research inputs and results, including `data/curated/` and `docs/results/`, are deliberately excluded from the public repository pending review. Consequently, **not every data-dependent script can run from a fresh clone**. See the availability notes below.
-
-## Getting started
-
-Requirements: **Python 3**, the packages needed by each script (notably `neo4j` for database access), and **Neo4j Desktop** for graph-backed workflows. Commands below are run from the repository root.
-
-```bash
+```sh
 python3 -m venv codes/demo/.venv
 source codes/demo/.venv/bin/activate
 python -m pip install neo4j
-```
-
-### Example: local demo validation
-
-```bash
 python codes/demo/validate_seed.py
 ```
 
-### Run synthetic-case tests
+Graph-backed workflows need a local Neo4j instance. Some curated evidence and report outputs are excluded from the public repository. Supply the curated inputs before running the following tests or the offline report.
 
-The full condition-retrieval, safety-triage, and reporting tests depend on curated evidence JSON files that are **not included** in this public snapshot. Once those inputs are supplied in the expected local paths and checked against their source records, the corresponding tests can be run with:
+图数据库流程需要本地 Neo4j 实例。部分整理后的证据和报告输出未公开。运行以下测试或离线报告前，需要备齐本地证据文件。
 
-```bash
+```sh
 python codes/demo/test_condition_retrieval.py
 python codes/demo/test_safety_triage.py
 python codes/demo/test_mock_report.py
 python codes/demo/test_llm_report.py
-```
 
-### Optional offline report (requires the local curated evidence inputs)
-
-```bash
-python codes/demo/mock_report.py \
-  --offline \
-  --case-id SYN-T790M-001 \
+python codes/demo/mock_report.py --offline --case-id SYN-T790M-001 \
   --output docs/results/task06_mock_t790m.json
 ```
 
-**Do not commit API keys, local passwords, real patient data, or unapproved source files.** Live model calls are optional, may be rate-limited, and require an appropriately configured provider account.
-
-## Evidence handling and limitations
-
-- The current examples use **synthetic case contexts**, not real patient records.
-- Claims are associated with source identifiers and provenance; inclusion in the graph **does not mean independent medical verification**.
-- A `CONTEXT_MATCHED` label refers only to a research rule's evidence-context match; it **does not mean a drug is suitable or recommended**.
-- A resistance association is **not** equivalent to a contraindication. Unknown information must remain unknown rather than be treated as absent.
-- Contraindication, interaction, and complete treatment-safety coverage are **not implemented or clinically validated**.
-- Automated tests confirm engineering behavior against current fixtures; they do **not** establish clinical accuracy, generalizability, or superiority over baseline methods.
-
-## Roadmap
-
-- [x] Initial NSCLC / EGFR knowledge graph and provenance queries
-- [x] Condition-aware retrieval over synthetic cases
-- [x] Initial evidence safety triage and deterministic report generator
-- [ ] Stabilize live LLM integration and validate generated notes
-- [ ] Create independently reviewed benchmark cases and labels
-- [ ] Compare plain LLM, vector RAG, and KG-enhanced retrieval under the same evaluation protocol
-- [ ] Conduct ablation studies and report limitations
-- [ ] Expand source coverage and cancer types after validation
-
-## Project status and reuse
-
-**Work in progress.** This repository documents a bounded research prototype. Any extension to clinical or real-patient settings would require appropriate approvals, source verification, privacy safeguards, and independent clinical review.
-
-No open-source licence has been granted in this repository at present. Public visibility alone does not imply permission to reuse third-party data or code.
+No open-source licence has been granted. 仓库目前未授予开源许可。
